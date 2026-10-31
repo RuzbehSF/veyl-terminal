@@ -12,9 +12,9 @@
   <!-- Outer Squircle Container -->
   <rect x="12" y="12" width="232" height="232" rx="52" fill="url(#veyl-bg)" stroke="#252B38" stroke-width="6" />
   <!-- Geometric V Prompt Wing (Left) -->
-  <path d="M62 76L114 180H136L84 76H62Z" fill="#F3F5FA" />
+  <path d="M48 76H72L112 157L102 180Z" fill="#F3F5FA" />
   <!-- Geometric V Prompt Wing (Right Accent) -->
-  <path d="M158 76L118 156L130 180L180 76H158Z" fill="url(#veyl-accent)" />
+  <path d="M102 180L112 157L151 76H175L124 180Z" fill="url(#veyl-accent)" />
   <!-- Terminal Cursor Block -->
   <rect x="150" y="156" width="44" height="24" rx="6" fill="#8B7CF6" />
 </svg>

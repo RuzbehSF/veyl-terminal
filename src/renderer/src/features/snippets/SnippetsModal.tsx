@@ -120,6 +120,8 @@ export const SnippetsModal: React.FC = () => {
       <div
         data-testid="snippets-modal-dialog"
         role="dialog"
+        aria-modal="true"
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }}
         aria-label="Saved Snippets"
         onMouseDown={(e) => e.stopPropagation()}
         className="w-full max-w-2xl rounded-xl bg-[var(--veyl-surface-primary)] border border-[var(--veyl-border)] shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
@@ -244,6 +246,7 @@ export const SnippetsModal: React.FC = () => {
         <div className="px-4 py-2.5 border-b border-[var(--veyl-border)] flex items-center gap-2">
           <Search size={14} className="text-[var(--veyl-text-muted)]" />
           <input
+            autoFocus
             data-testid="snippets-search-input"
             type="text"
             value={search}

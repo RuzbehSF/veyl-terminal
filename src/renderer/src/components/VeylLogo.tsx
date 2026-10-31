@@ -31,8 +31,8 @@ export const VeylLogo: React.FC<VeylLogoProps> = ({
         stroke="#252B38"
         strokeWidth="10"
       />
-      <path d="M62 76L114 180H136L84 76H62Z" fill="#F3F5FA" />
-      <path d="M158 76L118 156L130 180L180 76H158Z" fill={accentColor} />
+      <path d="M48 76H72L112 157L102 180Z" fill="#F3F5FA" />
+      <path d="M102 180L112 157L151 76H175L124 180Z" fill={accentColor} />
       <rect x="150" y="156" width="44" height="24" rx="6" fill={accentColor} />
     </svg>
   )

@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react'
+import React, { useEffect, useRef, useState, useCallback, useLayoutEffect } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { WebglAddon } from '@xterm/addon-webgl'
+import { LigaturesAddon } from '@xterm/addon-ligatures'
 import {
   Search,
   ChevronUp,
@@ -67,6 +68,8 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
   const setAiPanelOpen = useAppStore((s) => s.setAiPanelOpen)
   const sendAiQuery = useAppStore((s) => s.sendAiQuery)
 
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [searchStatus, setSearchStatus] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [caseSensitive, setCaseSensitive] = useState(false)
   const [useRegex, setUseRegex] = useState(false)
@@ -155,21 +158,6 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
     term.loadAddon(searchAddon)
     term.loadAddon(webLinksAddon)
     term.open(hostEl)
-
-    // Attempt WebGL acceleration with automatic fallback to standard renderer
-    try {
-      const webglAddon = new WebglAddon()
-      webglAddon.onContextLoss(() => {
-        try {
-          webglAddon.dispose()
-        } catch {
-          // ignore
-        }
-      })
-      term.loadAddon(webglAddon)
-    } catch {
-      // Standard canvas/DOM renderer remains active automatically
-    }
 
     termRef.current = term
     fitAddonRef.current = fitAddon
@@ -304,6 +292,27 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pane.id])
 
+  useEffect(() => {
+    const term = termRef.current
+    if (!term) return
+    const ligatures = settings.ligatures ? new LigaturesAddon() : null
+    if (ligatures) term.loadAddon(ligatures)
+    let webgl: WebglAddon | null = null
+    try {
+      webgl = new WebglAddon()
+      const renderer = webgl
+      renderer.onContextLoss(() => renderer.dispose())
+      term.loadAddon(renderer)
+    } catch {
+      webgl?.dispose()
+      webgl = null
+    }
+    return () => {
+      webgl?.dispose()
+      ligatures?.dispose()
+    }
+  }, [pane.id, settings.ligatures])
+
   // Synchronize live theme, font, cursor, and scrollback settings changes immediately
   useEffect(() => {
     const term = termRef.current
@@ -380,17 +389,28 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
 
   useEffect(() => {
     const closeMenu = (): void => setContextMenu(null)
+    const closeOnEscape = (e: KeyboardEvent): void => { if (e.key === 'Escape') setContextMenu(null) }
     window.addEventListener('mousedown', closeMenu)
-    return () => window.removeEventListener('mousedown', closeMenu)
+    window.addEventListener('keydown', closeOnEscape)
+    return () => { window.removeEventListener('mousedown', closeMenu); window.removeEventListener('keydown', closeOnEscape) }
   }, [])
 
-  const runSearch = (dir: 'next' | 'prev'): void => {
-    if (!searchQuery) return
-    findInPaneTerminal(pane.id, searchQuery, dir, {
-      caseSensitive,
-      regex: useRegex
-    })
+  useLayoutEffect(() => {
+    const el = menuRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    el.style.left = `${Math.max(4, Math.min(rect.left, window.innerWidth - rect.width - 4))}px`
+    el.style.top = `${Math.max(4, Math.min(rect.top, window.innerHeight - rect.height - 4))}px`
+  }, [contextMenu])
+
+  const search = (query: string, dir: 'next' | 'prev', regex = useRegex, sensitive = caseSensitive): void => {
+    if (!query) { clearSearchInPane(pane.id); setSearchStatus(''); return }
+    try {
+      if (regex) new RegExp(query)
+      setSearchStatus(findInPaneTerminal(pane.id, query, dir, { caseSensitive: sensitive, regex }) ? 'Match found' : 'No matches')
+    } catch { setSearchStatus('Invalid regular expression'); clearSearchInPane(pane.id) }
   }
+  const runSearch = (dir: 'next' | 'prev'): void => search(searchQuery, dir)
 
   return (
     <div
@@ -404,6 +424,13 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
       onContextMenu={(e) => {
         e.preventDefault()
         setActivePane(tabId, pane.id)
+        if (settings.rightClickPaste && !e.shiftKey) {
+          setContextMenu(null)
+          void navigator.clipboard.readText().then((text) => {
+            if (text) termRef.current?.paste(text)
+          }).catch(() => {})
+          return
+        }
         setContextMenu({ x: e.clientX, y: e.clientY })
       }}
       className={`relative w-full h-full flex flex-col overflow-hidden bg-[var(--veyl-terminal-bg)] transition-colors ${
@@ -458,11 +485,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
             onChange={(e) => {
               const val = e.target.value
               setSearchQuery(val)
-              if (val) {
-                findInPaneTerminal(pane.id, val, 'next', { caseSensitive, regex: useRegex })
-              } else {
-                clearSearchInPane(pane.id)
-              }
+              search(val, 'next')
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -476,9 +499,10 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
             className="w-44 bg-transparent text-[var(--veyl-text-primary)] placeholder-[var(--veyl-text-muted)] outline-none text-xs"
           />
 
+          <span role="status" className="text-[10px] text-[var(--veyl-text-muted)] whitespace-nowrap">{searchStatus}</span>
           <button
             type="button"
-            onClick={() => setCaseSensitive((v) => !v)}
+            onClick={() => { setCaseSensitive(!caseSensitive); search(searchQuery, 'next', useRegex, !caseSensitive) }}
             title="Match Case"
             className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
               caseSensitive
@@ -491,7 +515,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
 
           <button
             type="button"
-            onClick={() => setUseRegex((v) => !v)}
+            onClick={() => { setUseRegex(!useRegex); search(searchQuery, 'next', !useRegex) }}
             title="Use Regular Expression"
             className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
               useRegex
@@ -561,6 +585,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
       {/* Right-Click Context Menu */}
       {contextMenu && (
         <div
+          ref={menuRef}
           data-testid="terminal-context-menu"
           onMouseDown={(e) => e.stopPropagation()}
           style={{ top: contextMenu.y, left: contextMenu.x }}
@@ -611,7 +636,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
               <Search size={12} />
               <span>Find in Terminal</span>
             </span>
-            <span className="text-[10px] text-[var(--veyl-text-muted)]">Ctrl+Shift+F</span>
+            <span className="text-[10px] text-[var(--veyl-text-muted)]">{settings.shortcuts.terminalSearch}</span>
           </button>
 
           <div className="my-1 border-t border-[var(--veyl-border)]" />
@@ -628,7 +653,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
               <Columns2 size={12} />
               <span>Split Vertically</span>
             </span>
-            <span className="text-[10px] text-[var(--veyl-text-muted)]">Ctrl+Shift+D</span>
+            <span className="text-[10px] text-[var(--veyl-text-muted)]">{settings.shortcuts.splitVertical}</span>
           </button>
 
           <button
@@ -643,7 +668,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
               <Rows2 size={12} />
               <span>Split Horizontally</span>
             </span>
-            <span className="text-[10px] text-[var(--veyl-text-muted)]">Ctrl+Shift+E</span>
+            <span className="text-[10px] text-[var(--veyl-text-muted)]">{settings.shortcuts.splitHorizontal}</span>
           </button>
 
           <div className="my-1 border-t border-[var(--veyl-border)]" />
@@ -676,7 +701,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
               <Trash2 size={12} />
               <span>Clear Display</span>
             </span>
-            <span className="text-[10px] text-[var(--veyl-text-muted)]">Ctrl+Shift+K</span>
+            <span className="text-[10px] text-[var(--veyl-text-muted)]">{settings.shortcuts.clearTerminal}</span>
           </button>
         </div>
       )}

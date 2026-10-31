@@ -104,7 +104,7 @@ export const StatusBar: React.FC = () => {
       </div>
 
       {/* Right Status & Quick Actions Group */}
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         {paneCount > 1 && (
           <div className="flex items-center gap-1 text-[var(--veyl-text-muted)]" title="Active split panes in tab">
             <Columns2 size={11} />
@@ -126,10 +126,10 @@ export const StatusBar: React.FC = () => {
           type="button"
           onClick={() => setSnippetsModalOpen(true)}
           className="flex items-center gap-1 hover:text-[var(--veyl-text-primary)] transition-colors cursor-pointer"
-          title="Open Saved Snippets (Ctrl+Shift+S)"
+          title={`Open Saved Snippets (${settings.shortcuts.openSnippets})`}
         >
           <Bookmark size={11} />
-          <span>Snippets</span>
+          <span className="hidden min-[900px]:inline">Snippets</span>
         </button>
 
         <button
@@ -139,7 +139,7 @@ export const StatusBar: React.FC = () => {
           title="Theme & Appearance Settings"
         >
           <Palette size={11} className="text-[var(--veyl-accent)]" />
-          <span>{currentTheme.name}</span>
+          <span className="hidden min-[900px]:inline">{currentTheme.name}</span>
         </button>
 
         <button
@@ -150,7 +150,7 @@ export const StatusBar: React.FC = () => {
               ? 'text-[var(--veyl-accent)] font-medium'
               : 'hover:text-[var(--veyl-text-primary)]'
           }`}
-          title="Toggle Optional AI Assistant (Ctrl+Shift+I)"
+          title={`Toggle Optional AI Assistant (${settings.shortcuts.toggleAiPanel})`}
         >
           <Sparkles size={11} />
           <span>AI</span>
@@ -160,7 +160,8 @@ export const StatusBar: React.FC = () => {
           type="button"
           onClick={() => setFocusMode(true)}
           className="flex items-center gap-1 hover:text-[var(--veyl-text-primary)] transition-colors cursor-pointer"
-          title="Enter Focus Mode (Ctrl+Shift+M)"
+          aria-label="Enter Focus Mode"
+          title={`Enter Focus Mode (${settings.shortcuts.toggleFocusMode})`}
         >
           <Maximize2 size={11} />
         </button>

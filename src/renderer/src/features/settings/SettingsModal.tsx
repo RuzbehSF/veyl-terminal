@@ -37,6 +37,15 @@ import { generateUiId } from '../../utils/splitTree'
 import { VeylLogo } from '../../components/VeylLogo'
 import { ShellIcon } from '../../components/ShellIcon'
 
+const DraftInput: React.FC<{ value: string; onSave: (value: string) => void; label: string; placeholder?: string }> = ({ value, onSave, label, placeholder }) => {
+  const [draft, setDraft] = useState<string | null>(null)
+  return <input type="text" aria-label={label} value={draft ?? value} placeholder={placeholder}
+    onFocus={() => setDraft(value)} onChange={(e) => setDraft(e.target.value)}
+    onBlur={() => { if (draft !== null && draft !== value) onSave(draft); setDraft(null) }}
+    onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+    className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-[var(--veyl-surface-secondary)] border border-[var(--veyl-border)] text-xs font-mono text-[var(--veyl-text-primary)] outline-none" />
+}
+
 export const SettingsModal: React.FC = () => {
   const open = useAppStore((s) => s.settingsModalOpen)
   const activeSection = useAppStore((s) => s.settingsActiveSection)
@@ -191,12 +200,15 @@ export const SettingsModal: React.FC = () => {
       <div
         data-testid="settings-modal-dialog"
         role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        onKeyDown={(e) => { if (e.key === 'Escape' && !recordingAction) { e.stopPropagation(); handleClose() } }}
         aria-label="Veyl Settings"
         onMouseDown={(e) => e.stopPropagation()}
         className="w-full max-w-4xl h-[620px] max-h-[88vh] rounded-xl bg-[var(--veyl-surface-primary)] border border-[var(--veyl-border)] shadow-2xl overflow-hidden flex select-none"
       >
         {/* Left Navigation Sidebar */}
-        <nav className="w-52 bg-[var(--veyl-surface-secondary)]/45 border-r border-[var(--veyl-border)] p-3 flex flex-col justify-between shrink-0">
+        <nav className="w-36 sm:w-52 bg-[var(--veyl-surface-secondary)]/45 border-r border-[var(--veyl-border)] p-3 flex flex-col justify-between shrink-0">
           <div className="space-y-1">
             <div className="px-2.5 py-2 flex items-center gap-2 mb-2">
               <VeylLogo size={18} accentColor={settings.accentColor} />
@@ -248,6 +260,7 @@ export const SettingsModal: React.FC = () => {
             </h2>
             <button
               type="button"
+              autoFocus
               data-testid="close-settings-button"
               aria-label="Close Settings"
               onClick={handleClose}
@@ -257,7 +270,7 @@ export const SettingsModal: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-6">
             {/* APPEARANCE SECTION */}
             {activeSection === 'appearance' && (
               <div className="space-y-6">
@@ -601,15 +614,8 @@ export const SettingsModal: React.FC = () => {
                     Default Starting Directory
                   </label>
                   <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={settings.defaultWorkingDirectory}
-                      onChange={(e) =>
-                        void updateSettings({ defaultWorkingDirectory: e.target.value })
-                      }
-                      placeholder="Leave empty for user home directory (~)"
-                      className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--veyl-surface-secondary)] border border-[var(--veyl-border)] text-xs font-mono text-[var(--veyl-text-primary)] outline-none"
-                    />
+                    <DraftInput label="Default Starting Directory" value={settings.defaultWorkingDirectory} placeholder="Leave empty for user home directory (~)"
+                      onSave={(value) => void updateSettings({ defaultWorkingDirectory: value })} />
                     <button
                       type="button"
                       onClick={() => void handlePickDefaultDirectory()}
@@ -638,6 +644,34 @@ export const SettingsModal: React.FC = () => {
                       onChange={(e) => void updateSettings({ cursorBlink: e.target.checked })}
                       className="w-4 h-4 accent-[var(--veyl-accent)]"
                     />
+                  </label>
+
+                  <label className="flex items-center justify-between py-1 cursor-pointer">
+                    <div>
+                      <div className="text-xs font-medium text-[var(--veyl-text-primary)]">
+                        Font Ligatures
+                      </div>
+                      <div className="text-[11px] text-[var(--veyl-text-muted)]">
+                        Combine supported character sequences in the terminal font
+                      </div>
+                    </div>
+                    <input data-testid="ligatures-toggle" type="checkbox" checked={settings.ligatures}
+                      onChange={(e) => void updateSettings({ ligatures: e.target.checked })}
+                      className="w-4 h-4 accent-[var(--veyl-accent)]" />
+                  </label>
+
+                  <label className="flex items-center justify-between py-1 cursor-pointer">
+                    <div>
+                      <div className="text-xs font-medium text-[var(--veyl-text-primary)]">
+                        Paste on Right Click
+                      </div>
+                      <div className="text-[11px] text-[var(--veyl-text-muted)]">
+                        Right-click to paste; Shift+right-click opens the terminal menu
+                      </div>
+                    </div>
+                    <input data-testid="right-click-paste-toggle" type="checkbox" checked={settings.rightClickPaste}
+                      onChange={(e) => void updateSettings({ rightClickPaste: e.target.checked })}
+                      className="w-4 h-4 accent-[var(--veyl-accent)]" />
                   </label>
 
                   <label className="flex items-center justify-between py-1 cursor-pointer">
@@ -1084,16 +1118,9 @@ export const SettingsModal: React.FC = () => {
                     <label className="block text-xs font-medium text-[var(--veyl-text-primary)] mb-1">
                       Model Identifier
                     </label>
-                    <input
-                      type="text"
-                      value={settings.ai.model}
-                      onChange={(e) =>
-                        void updateSettings({
-                          ai: { ...settings.ai, model: e.target.value }
-                        })
-                      }
-                      className="w-full px-3 py-1.5 rounded-lg bg-[var(--veyl-surface-secondary)] border border-[var(--veyl-border)] text-xs font-mono text-[var(--veyl-text-primary)] outline-none"
-                    />
+                    <DraftInput label="Model Identifier" value={settings.ai.model} onSave={(value) => {
+                      if (value.trim()) void updateSettings({ ai: { ...useAppStore.getState().settings.ai, model: value.trim() } })
+                    }} />
                   </div>
                 </div>
 
@@ -1101,16 +1128,9 @@ export const SettingsModal: React.FC = () => {
                   <label className="block text-xs font-medium text-[var(--veyl-text-primary)] mb-1">
                     API Base URL
                   </label>
-                  <input
-                    type="text"
-                    value={settings.ai.baseUrl}
-                    onChange={(e) =>
-                      void updateSettings({
-                        ai: { ...settings.ai, baseUrl: e.target.value }
-                      })
-                    }
-                    className="w-full px-3 py-1.5 rounded-lg bg-[var(--veyl-surface-secondary)] border border-[var(--veyl-border)] text-xs font-mono text-[var(--veyl-text-primary)] outline-none"
-                  />
+                  <DraftInput label="API Base URL" value={settings.ai.baseUrl} onSave={(value) => {
+                    if (value.trim()) void updateSettings({ ai: { ...useAppStore.getState().settings.ai, baseUrl: value.trim() } })
+                  }} />
                 </div>
 
                 {/* API Key Management */}

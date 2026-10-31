@@ -338,6 +338,7 @@ export const CommandPalette: React.FC = () => {
       <div
         data-testid="command-palette-dialog"
         role="dialog"
+        aria-modal="true"
         aria-label="Command Palette"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {

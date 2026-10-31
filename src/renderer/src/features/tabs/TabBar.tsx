@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import {
   Plus,
   ChevronDown,
@@ -53,6 +53,16 @@ export const TabBar: React.FC = () => {
   } | null>(null)
 
   const profileMenuRef = useRef<HTMLDivElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+  const [profilePosition, setProfilePosition] = useState({ x: 0, y: 0 })
+
+  useLayoutEffect(() => {
+    const el = popupRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    el.style.left = `${Math.max(4, Math.min(rect.left, window.innerWidth - rect.width - 4))}px`
+    el.style.top = `${Math.max(4, Math.min(rect.top, window.innerHeight - rect.height - 4))}px`
+  }, [contextMenu, profileMenuOpen])
   const renameInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -77,6 +87,14 @@ export const TabBar: React.FC = () => {
     }
     window.addEventListener('mousedown', handleOutsideClick)
     return () => window.removeEventListener('mousedown', handleOutsideClick)
+  }, [])
+
+  useEffect(() => {
+    const close = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') { setProfileMenuOpen(false); setContextMenu(null) }
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
   }, [])
 
   const startRename = (tabId: string, currentLabel: string): void => {
@@ -141,6 +159,7 @@ export const TabBar: React.FC = () => {
                 onDoubleClick={() => startRename(tab.id, displayTitle)}
                 onContextMenu={(e) => {
                   e.preventDefault()
+                  setProfileMenuOpen(false)
                   setContextMenu({
                     tabId: tab.id,
                     index,
@@ -209,7 +228,7 @@ export const TabBar: React.FC = () => {
               data-testid="new-tab-button"
               aria-label="New Tab"
               onClick={() => createTab()}
-              title="New Tab (Ctrl+Shift+T)"
+              title={`New Tab (${settings.shortcuts.newTab})`}
               className="h-6 px-1.5 flex items-center justify-center rounded-l text-[var(--veyl-text-secondary)] hover:text-[var(--veyl-text-primary)] hover:bg-[var(--veyl-surface-secondary)] transition-colors cursor-pointer"
             >
               <Plus size={14} />
@@ -218,7 +237,13 @@ export const TabBar: React.FC = () => {
               type="button"
               data-testid="profile-dropdown-button"
               aria-label="Select Shell Profile"
-              onClick={() => setProfileMenuOpen((v) => !v)}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect()
+                setContextMenu(null)
+                setProfilePosition({ x: rect.left, y: rect.bottom + 4 })
+                setProfileMenuOpen((v) => !v)
+              }}
+              aria-expanded={profileMenuOpen}
               title="Choose Shell Profile"
               className="h-6 px-1 flex items-center justify-center rounded-r text-[var(--veyl-text-muted)] hover:text-[var(--veyl-text-primary)] hover:bg-[var(--veyl-surface-secondary)] transition-colors border-l border-[var(--veyl-border)]/50 cursor-pointer"
             >
@@ -231,9 +256,11 @@ export const TabBar: React.FC = () => {
       {/* Profile Selector Dropdown Portal-like Menu */}
       {profileMenuOpen && (
         <div
+          ref={popupRef}
+          style={{ left: profilePosition.x, top: profilePosition.y, maxHeight: 'calc(100vh - 8px)', overflowY: 'auto' }}
           data-testid="profile-dropdown-menu"
           onMouseDown={(e) => e.stopPropagation()}
-          className="fixed top-9 left-44 z-50 w-60 rounded-lg bg-[var(--veyl-surface-elevated)] border border-[var(--veyl-border)] shadow-xl py-1 text-xs app-no-drag"
+          className="fixed z-50 w-60 rounded-lg bg-[var(--veyl-surface-elevated)] border border-[var(--veyl-border)] shadow-xl py-1 text-xs app-no-drag"
         >
           <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--veyl-text-muted)]">
             Launch Shell Profile
@@ -282,6 +309,7 @@ export const TabBar: React.FC = () => {
       {/* Tab Context Menu */}
       {contextMenu && (
         <div
+          ref={popupRef}
           data-testid="tab-context-menu"
           onMouseDown={(e) => e.stopPropagation()}
           style={{ top: contextMenu.y, left: contextMenu.x }}
@@ -356,7 +384,7 @@ export const TabBar: React.FC = () => {
             <button
               type="button"
               onClick={() => setFocusMode(false)}
-              title="Exit Focus Mode (Ctrl+Shift+M)"
+              title={`Exit Focus Mode (${settings.shortcuts.toggleFocusMode})`}
               className="h-6 px-2 flex items-center gap-1 rounded text-[11px] bg-[var(--veyl-accent)]/15 text-[var(--veyl-accent)] hover:bg-[var(--veyl-accent)]/25 transition-colors cursor-pointer mr-1"
             >
               <Minimize2 size={11} />
@@ -369,7 +397,7 @@ export const TabBar: React.FC = () => {
             data-testid="split-vertical-button"
             aria-label="Split Vertically"
             onClick={() => splitPane('vertical')}
-            title="Split Pane Vertically (Ctrl+Shift+D)"
+            title={`Split Pane Vertically (${settings.shortcuts.splitVertical})`}
             className="w-6 h-6 flex items-center justify-center rounded text-[var(--veyl-text-secondary)] hover:text-[var(--veyl-text-primary)] hover:bg-[var(--veyl-surface-secondary)] transition-colors cursor-pointer"
           >
             <Columns2 size={13} />
@@ -380,7 +408,7 @@ export const TabBar: React.FC = () => {
             data-testid="split-horizontal-button"
             aria-label="Split Horizontally"
             onClick={() => splitPane('horizontal')}
-            title="Split Pane Horizontally (Ctrl+Shift+E)"
+            title={`Split Pane Horizontally (${settings.shortcuts.splitHorizontal})`}
             className="w-6 h-6 flex items-center justify-center rounded text-[var(--veyl-text-secondary)] hover:text-[var(--veyl-text-primary)] hover:bg-[var(--veyl-surface-secondary)] transition-colors cursor-pointer"
           >
             <Rows2 size={13} />
@@ -391,7 +419,7 @@ export const TabBar: React.FC = () => {
             data-testid="command-palette-button"
             aria-label="Command Palette"
             onClick={() => setCommandPaletteOpen(true)}
-            title="Command Palette (Ctrl+Shift+P)"
+            title={`Command Palette (${settings.shortcuts.commandPalette})`}
             className="w-6 h-6 flex items-center justify-center rounded text-[var(--veyl-text-secondary)] hover:text-[var(--veyl-text-primary)] hover:bg-[var(--veyl-surface-secondary)] transition-colors cursor-pointer"
           >
             <Command size={13} />
@@ -402,7 +430,7 @@ export const TabBar: React.FC = () => {
             data-testid="ai-toggle-button"
             aria-label="AI Assistant"
             onClick={() => setAiPanelOpen(!aiPanelOpen)}
-            title="Toggle AI Assistant (Ctrl+Shift+I)"
+            title={`Toggle AI Assistant (${settings.shortcuts.toggleAiPanel})`}
             className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
               aiPanelOpen
                 ? 'text-[var(--veyl-accent)] bg-[var(--veyl-surface-secondary)]'
@@ -417,7 +445,7 @@ export const TabBar: React.FC = () => {
             data-testid="settings-button"
             aria-label="Settings"
             onClick={() => setSettingsModalOpen(true)}
-            title="Settings (Ctrl+,)"
+            title={`Settings (${settings.shortcuts.openSettings})`}
             className="w-6 h-6 flex items-center justify-center rounded text-[var(--veyl-text-secondary)] hover:text-[var(--veyl-text-primary)] hover:bg-[var(--veyl-surface-secondary)] transition-colors cursor-pointer"
           >
             <Settings size={13} />

@@ -50,7 +50,7 @@ export const AiPanel: React.FC = () => {
   return (
     <aside
       data-testid="ai-side-panel"
-      className="w-80 h-full bg-[var(--veyl-surface-primary)] border-l border-[var(--veyl-border)] flex flex-col shrink-0 select-none"
+      className="w-[min(20rem,45vw)] min-w-0 h-full bg-[var(--veyl-surface-primary)] border-l border-[var(--veyl-border)] flex flex-col shrink-0 select-none"
     >
       {/* Header */}
       <div className="h-9 px-3 flex items-center justify-between border-b border-[var(--veyl-border)] bg-[var(--veyl-surface-secondary)]/40">

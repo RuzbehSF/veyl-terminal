@@ -92,6 +92,10 @@ export const App: React.FC = () => {
     }
   }, [settings.theme, settings.accentColor])
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('veyl-reduced-motion', settings.reducedMotion || !settings.animationsEnabled)
+  }, [settings.reducedMotion, settings.animationsEnabled])
+
   // Global keyboard shortcut dispatcher
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -99,6 +103,7 @@ export const App: React.FC = () => {
       if (!combo) return
 
       const state = useAppStore.getState()
+      if (state.settingsModalOpen || state.snippetsModalOpen || state.commandPaletteOpen) return
       const shortcuts = state.settings.shortcuts
 
       let matchedAction: ShortcutActionId | null = null
@@ -232,14 +237,14 @@ export const App: React.FC = () => {
           {!settings.dismissedOnboardingHint && (
             <div
               data-testid="onboarding-hint"
-              className="absolute bottom-3 right-4 z-20 flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[var(--veyl-surface-elevated)]/95 border border-[var(--veyl-border)] shadow-lg text-[11px] text-[var(--veyl-text-secondary)]"
+              className="absolute bottom-3 right-4 max-w-[calc(100%-2rem)] z-20 flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[var(--veyl-surface-elevated)]/95 border border-[var(--veyl-border)] shadow-lg text-[11px] text-[var(--veyl-text-secondary)]"
             >
               <Sparkles size={12} className="text-[var(--veyl-accent)] shrink-0" />
               <span>
-                <kbd className="font-mono text-[var(--veyl-text-primary)]">Ctrl+Shift+P</kbd>{' '}
+                <kbd className="font-mono text-[var(--veyl-text-primary)]">{settings.shortcuts.commandPalette}</kbd>{' '}
                 Command Palette •{' '}
-                <kbd className="font-mono text-[var(--veyl-text-primary)]">Ctrl+Shift+D</kbd> Split
-                Pane • <kbd className="font-mono text-[var(--veyl-text-primary)]">Ctrl+,</kbd>{' '}
+                <kbd className="font-mono text-[var(--veyl-text-primary)]">{settings.shortcuts.splitVertical}</kbd> Split
+                Pane • <kbd className="font-mono text-[var(--veyl-text-primary)]">{settings.shortcuts.openSettings}</kbd>{' '}
                 Settings
               </span>
               <button
