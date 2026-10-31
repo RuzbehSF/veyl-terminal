@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <linearGradient id="veyl-bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#121621" />
+      <stop offset="100%" stop-color="#090B10" />
+    </linearGradient>
+    <linearGradient id="veyl-accent" x1="56" y1="64" x2="200" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A79BFF" />
+      <stop offset="100%" stop-color="#7C6AE8" />
+    </linearGradient>
+  </defs>
+  <!-- Outer Squircle Container -->
+  <rect x="12" y="12" width="232" height="232" rx="52" fill="url(#veyl-bg)" stroke="#252B38" stroke-width="6" />
+  <!-- Geometric V Prompt Wing (Left) -->
+  <path d="M62 76L114 180H136L84 76H62Z" fill="#F3F5FA" />
+  <!-- Geometric V Prompt Wing (Right Accent) -->
+  <path d="M158 76L118 156L130 180L180 76H158Z" fill="url(#veyl-accent)" />
+  <!-- Terminal Cursor Block -->
+  <rect x="150" y="156" width="44" height="24" rx="6" fill="#8B7CF6" />
+</svg>

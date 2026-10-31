@@ -1,0 +1,36 @@
+appId: com.veyl.terminal
+productName: Veyl
+copyright: Copyright © 2026 Veyl
+directories:
+  buildResources: resources
+  output: release
+files:
+  - "!**/.vscode/*"
+  - "!src/*"
+  - "!tests/*"
+  - "!docs/*"
+  - "!scripts/*"
+  - "!electron.vite.config.{js,ts,mjs,cjs}"
+  - "!{.eslintignore,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}"
+  - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,vitest.config.ts,playwright.config.ts}"
+asarUnpack:
+  - "resources/**"
+  - "**/node_modules/node-pty/**/*"
+npmRebuild: false
+win:
+  executableName: Veyl
+  icon: resources/icons/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  include: resources/installer.nsh
+  artifactName: Veyl-Setup-${version}.${ext}
+  shortcutName: Veyl Terminal
+  uninstallDisplayName: Veyl Terminal
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
