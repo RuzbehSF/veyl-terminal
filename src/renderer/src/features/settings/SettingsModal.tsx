@@ -15,7 +15,8 @@ import {
   Check,
   AlertTriangle,
   KeyRound,
-  Shield
+  Shield,
+  Server
 } from 'lucide-react'
 import type {
   AiProviderKind,
@@ -36,6 +37,7 @@ import { useAppStore, type SettingsSection } from '../../stores/useAppStore'
 import { generateUiId } from '../../utils/splitTree'
 import { VeylLogo } from '../../components/VeylLogo'
 import { ShellIcon } from '../../components/ShellIcon'
+import { SshSettings } from '../ssh/SshSettings'
 
 const DraftInput: React.FC<{ value: string; onSave: (value: string) => void; label: string; placeholder?: string }> = ({ value, onSave, label, placeholder }) => {
   const [draft, setDraft] = useState<string | null>(null)
@@ -186,6 +188,7 @@ export const SettingsModal: React.FC = () => {
     { id: 'appearance', label: 'Appearance', icon: <Palette size={14} /> },
     { id: 'terminal', label: 'Terminal', icon: <Terminal size={14} /> },
     { id: 'profiles', label: 'Profiles', icon: <Layers size={14} /> },
+    { id: 'ssh', label: 'SSH Servers', icon: <Server size={14} /> },
     { id: 'keyboard', label: 'Keyboard', icon: <Keyboard size={14} /> },
     { id: 'ai', label: 'AI Assistant', icon: <Sparkles size={14} /> },
     { id: 'about', label: 'About', icon: <Info size={14} /> }
@@ -936,6 +939,8 @@ export const SettingsModal: React.FC = () => {
                 </div>
               </div>
             )}
+
+            {activeSection === 'ssh' && <SshSettings />}
 
             {/* KEYBOARD SECTION */}
             {activeSection === 'keyboard' && (

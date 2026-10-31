@@ -4,7 +4,8 @@ import type {
   PtyExitEvent,
   PtySpawnOptions,
   PtySpawnResult,
-  ShellProfile
+  ShellProfile,
+  SshServer
 } from '@shared/types'
 import { PtySession } from './PtySession'
 import { getAllProfiles, resolvePreferredProfile } from './ShellProfiles'
@@ -23,14 +24,15 @@ export class PtyManager {
 
   constructor(
     callbacks: PtyManagerCallbacks,
-    customProfilesProvider: () => ShellProfile[] = () => []
+    customProfilesProvider: () => ShellProfile[] = () => [],
+    private readonly sshServersProvider: () => SshServer[] = () => []
   ) {
     this.callbacks = callbacks
     this.customProfilesProvider = customProfilesProvider
   }
 
   public listProfiles(): ShellProfile[] {
-    return getAllProfiles(this.customProfilesProvider())
+    return getAllProfiles(this.customProfilesProvider(), this.sshServersProvider())
   }
 
   public spawnSession(options: PtySpawnOptions): PtySpawnResult {
@@ -49,6 +51,7 @@ export class PtyManager {
       }
       profile = requested
     } else {
+      if (options.profileId.startsWith('ssh-')) throw new Error('SSH server no longer exists.')
       profile = resolvePreferredProfile(profiles, options.profileId)
     }
 

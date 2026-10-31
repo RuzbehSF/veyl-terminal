@@ -26,7 +26,7 @@ import {
 } from '../utils/splitTree'
 import { focusPaneTerminal } from '../utils/terminalRegistry'
 
-export type SettingsSection = 'appearance' | 'terminal' | 'profiles' | 'keyboard' | 'ai' | 'about'
+export type SettingsSection = 'appearance' | 'terminal' | 'profiles' | 'ssh' | 'keyboard' | 'ai' | 'about'
 
 export interface AppState {
   initialized: boolean

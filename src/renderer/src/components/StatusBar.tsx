@@ -12,6 +12,7 @@ import { useAppStore } from '../stores/useAppStore'
 import { findPaneById, collectLeafPanes } from '../utils/splitTree'
 import { BUILT_IN_THEMES } from '@shared/themes/themes'
 import { ShellIcon } from './ShellIcon'
+import { ServerIcon } from '../features/ssh/SshSettings'
 
 export const StatusBar: React.FC = () => {
   const settings = useAppStore((s) => s.settings)
@@ -40,6 +41,7 @@ export const StatusBar: React.FC = () => {
   )
 
   const paneId = activeLeaf?.id ?? ''
+  const server = settings.sshServers.find((s) => s.id === activeLeaf?.profileId)
   const dims = paneDimensions[paneId]
   const gitInfo = paneGitContext[paneId]
   const procStatus = paneProcessStatus[paneId] ?? 'running'
@@ -69,7 +71,7 @@ export const StatusBar: React.FC = () => {
             }`}
             title={`Session status: ${procStatus}`}
           />
-          <ShellIcon kind={activeProfile?.kind ?? 'pwsh'} size={12} />
+          {server ? <ServerIcon server={server} size={12} /> : <ShellIcon kind={activeProfile?.kind ?? 'pwsh'} size={12} />}
           <span>{activeProfile?.name ?? 'Shell'}</span>
         </div>
 

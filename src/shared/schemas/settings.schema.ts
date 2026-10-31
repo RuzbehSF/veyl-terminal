@@ -41,6 +41,17 @@ export const AiSettingsSchema = z.object({
   model: z.string().min(1).max(128)
 })
 
+export const SshServerSchema = z.object({
+  id: z.string().regex(/^ssh-[a-zA-Z0-9-]+$/).max(120),
+  name: z.string().trim().min(1).max(120),
+  host: z.string().trim().min(1).max(253).regex(/^[a-zA-Z0-9][a-zA-Z0-9.:-]*$/),
+  username: z.string().trim().max(128).regex(/^[a-zA-Z0-9_.-]*$/),
+  port: z.number().int().min(1).max(65535),
+  identityFile: z.string().max(1024).refine((v) => !/[\0\r\n]/.test(v)),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  icon: z.enum(['server', 'cloud', 'shield'])
+})
+
 export const DEFAULT_SNIPPETS: Snippet[] = [
   {
     id: 'snip-git-status',
@@ -103,6 +114,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   rightClickPaste: true,
   restoreSessionOnStartup: true,
   customProfiles: [],
+  sshServers: [],
   shortcuts: { ...DEFAULT_SHORTCUT_MAP },
   snippets: DEFAULT_SNIPPETS,
   ai: {
@@ -140,6 +152,7 @@ export const AppSettingsSchema = z.object({
   rightClickPaste: z.boolean().default(DEFAULT_SETTINGS.rightClickPaste),
   restoreSessionOnStartup: z.boolean().default(DEFAULT_SETTINGS.restoreSessionOnStartup),
   customProfiles: z.array(ShellProfileSchema).max(50).default([]),
+  sshServers: z.array(SshServerSchema).max(100).default([]),
   shortcuts: z
     .record(z.string(), z.string())
     .transform((rec) => ({

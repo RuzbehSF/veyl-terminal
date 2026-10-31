@@ -48,3 +48,29 @@ test('launches Veyl Terminal, runs real shell commands, opens tabs, splits panes
     }
   }
 })
+
+test('saves an SSH server and opens its connection in a tab', async () => {
+  const tempUserData = mkdtempSync(join(tmpdir(), 'veyl-ssh-e2e-'))
+  const electronApp = await electron.launch({
+    args: [join(__dirname, '../../out/main/index.js')],
+    env: { ...process.env, VEYL_TEST_USER_DATA: tempUserData }
+  })
+  try {
+    const window = await electronApp.firstWindow()
+    await window.waitForSelector('[data-testid="veyl-app-root"]')
+    await window.getByTestId('settings-button').click()
+    await window.getByTestId('settings-nav-ssh').click()
+    await window.getByRole('button', { name: 'Add Server' }).click()
+    await window.getByLabel('Name', { exact: true }).fill('Local test server')
+    await window.getByLabel('Host', { exact: true }).fill('127.0.0.1')
+    await window.getByLabel('Username (optional)').fill('test')
+    await window.getByLabel('Port', { exact: true }).fill('1')
+    await window.getByRole('button', { name: 'Save Server' }).click()
+    await expect(window.getByText('Local test server')).toBeVisible()
+    await window.getByRole('button', { name: 'Connect', exact: true }).click()
+    await expect(window.getByTestId('terminal-tab-1')).toContainText('Local test server')
+  } finally {
+    await electronApp.close()
+    try { rmSync(tempUserData, { recursive: true, force: true }) } catch { /* ignore */ }
+  }
+})

@@ -37,6 +37,12 @@
 
 ---
 
+## SSH Servers
+
+Open **Settings → SSH Servers** or choose **Manage SSH Servers** from the new-tab profile menu. Add a name, host, optional username, port, optional private-key path, color, and icon, then choose **Connect** or launch the saved server from the profile menu or command palette. Veyl uses the Windows OpenSSH client (`ssh.exe`); passwords, key passphrases, and host-key prompts are handled in the terminal by OpenSSH. Veyl stores only the connection details and key path, not the password or private-key contents. SSH tabs in a restored layout start a fresh connection on startup. Editing or deleting a saved server does not terminate an existing connection.
+
+---
+
 ## 2. Quick Start & Development Commands
 
 ```powershell

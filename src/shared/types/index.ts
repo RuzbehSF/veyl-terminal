@@ -113,6 +113,17 @@ export interface AiSettings {
   model: string
 }
 
+export interface SshServer {
+  id: string
+  name: string
+  host: string
+  username: string
+  port: number
+  identityFile: string
+  color: string
+  icon: 'server' | 'cloud' | 'shield'
+}
+
 export interface AppSettings {
   version: number
   // Appearance
@@ -139,6 +150,7 @@ export interface AppSettings {
   restoreSessionOnStartup: boolean
   // Custom Profiles
   customProfiles: ShellProfile[]
+  sshServers: SshServer[]
   // Shortcuts override map (actionId -> key combo string)
   shortcuts: Record<ShortcutActionId, string>
   // Saved Snippets

@@ -63,7 +63,8 @@ if (!hasSingleInstanceLock) {
           }
         }
       },
-      () => settingsStore.load().customProfiles
+      () => settingsStore.load().customProfiles,
+      () => settingsStore.load().sshServers
     )
 
     registerIpcHandlers({

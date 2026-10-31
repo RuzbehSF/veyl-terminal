@@ -19,6 +19,7 @@ import {
 import { useAppStore } from '../../stores/useAppStore'
 import { VeylLogo } from '../../components/VeylLogo'
 import { ShellIcon } from '../../components/ShellIcon'
+import { ServerIcon } from '../ssh/SshSettings'
 
 export const TabBar: React.FC = () => {
   const tabs = useAppStore((s) => s.tabs)
@@ -138,6 +139,7 @@ export const TabBar: React.FC = () => {
           {tabs.map((tab, index) => {
             const isActive = tab.id === activeTabId
             const profile = profiles.find((p) => p.id === tab.profileId)
+            const server = settings.sshServers.find((s) => s.id === tab.profileId)
             const displayTitle = tab.customTitle || tab.title
 
             return (
@@ -177,11 +179,11 @@ export const TabBar: React.FC = () => {
                 {isActive && (
                   <span
                     className="absolute top-0 left-2.5 right-2.5 h-[1.5px] rounded-full"
-                    style={{ backgroundColor: settings.accentColor }}
+                    style={{ backgroundColor: server?.color ?? settings.accentColor }}
                   />
                 )}
 
-                <ShellIcon kind={profile?.kind ?? 'pwsh'} size={13} className="shrink-0" />
+                {server ? <ServerIcon server={server} size={13} /> : <ShellIcon kind={profile?.kind ?? 'pwsh'} size={13} className="shrink-0" />}
 
                 {renamingTabId === tab.id ? (
                   <input
@@ -281,7 +283,9 @@ export const TabBar: React.FC = () => {
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <ShellIcon kind={prof.kind} size={13} />
+                {settings.sshServers.find((s) => s.id === prof.id) ? (
+                  <ServerIcon server={settings.sshServers.find((s) => s.id === prof.id)!} size={13} />
+                ) : <ShellIcon kind={prof.kind} size={13} />}
                 <span className="truncate">{prof.name}</span>
               </div>
               {prof.id === settings.defaultProfileId && (
@@ -292,6 +296,7 @@ export const TabBar: React.FC = () => {
             </button>
           ))}
           <div className="my-1 border-t border-[var(--veyl-border)]" />
+          <button type="button" onClick={() => { setProfileMenuOpen(false); setSettingsModalOpen(true, 'ssh') }} className="w-full px-3 py-1.5 text-left text-[var(--veyl-text-secondary)] hover:bg-[var(--veyl-surface-secondary)] cursor-pointer">Manage SSH Servers…</button>
           <button
             type="button"
             onClick={() => {

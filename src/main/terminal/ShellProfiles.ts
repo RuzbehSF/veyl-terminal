@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import type { ShellProfile } from '@shared/types'
+import type { ShellProfile, SshServer } from '@shared/types'
 import { isValidExecutableString } from '../security/validator'
 
 function findOnPath(binaryName: string): string | null {
@@ -180,7 +180,7 @@ export function discoverBuiltInProfiles(forceRefresh = false): ShellProfile[] {
   return profiles
 }
 
-export function getAllProfiles(customProfiles: ShellProfile[] = []): ShellProfile[] {
+export function getAllProfiles(customProfiles: ShellProfile[] = [], sshServers: SshServer[] = []): ShellProfile[] {
   const builtIn = discoverBuiltInProfiles()
   const validatedCustom = customProfiles.map((profile) => {
     const resolved = findOnPath(profile.executable)
@@ -190,7 +190,14 @@ export function getAllProfiles(customProfiles: ShellProfile[] = []): ShellProfil
       available: Boolean(resolved)
     }
   })
-  return [...builtIn, ...validatedCustom]
+  const sshExecutable = findOnPath('ssh.exe')
+  const sshProfiles: ShellProfile[] = sshServers.map((server) => ({
+    id: server.id, name: server.name, kind: 'custom', executable: sshExecutable ?? 'ssh.exe',
+    args: ['-p', String(server.port), ...(server.username ? ['-l', server.username] : []),
+      ...(server.identityFile ? ['-i', server.identityFile] : []), server.host],
+    icon: 'custom', available: Boolean(sshExecutable), isBuiltIn: true
+  }))
+  return [...builtIn, ...validatedCustom, ...sshProfiles]
 }
 
 export function resolvePreferredProfile(
